@@ -1,13 +1,19 @@
-// import { GoogleGenerativeAI } from "@google/generative-ai";
+// import dotenv from "dotenv";
+// import { GoogleGenAI } from "@google/genai";
 
-// const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+// dotenv.config();
+
+// const ai = new GoogleGenAI({
+//   apiKey: process.env.GEMINI_API_KEY,
+// });
 
 // export async function extractIntent(message) {
-//   const model = genAI.getGenerativeModel({
-//     model: "gemini-1.5-flash"
-//   });
-
-//   const prompt = `
+//   const response = await ai.models.generateContent({
+//     model: "gemini-2.5-flash",
+//     contents: [
+//       {
+//         role: "user",
+//         parts: [{ text: `
 // You are an AI appointment booking assistant.
 
 // Extract the following fields from the user message.
@@ -21,16 +27,24 @@
 
 // User message:
 // "${message}"
-// `;
+//         ` }],
+//       },
+//     ],
+//   });
 
-//   const result = await model.generateContent(prompt);
-//   const text = result.response.text();
+//   const text = response.text.trim();
 
-//   // Gemini sometimes returns ```json ... ```
 //   const cleaned = text.replace(/```json|```/g, "").trim();
 
-//   return JSON.parse(cleaned);
+//   try {
+//     return JSON.parse(cleaned);
+//   } catch {
+//     return { intent: "unknown" };
+//   }
 // }
+
+
+
 
 
 
@@ -49,32 +63,49 @@ export async function extractIntent(message) {
     contents: [
       {
         role: "user",
-        parts: [{ text: `
+        parts: [
+          {
+            text: `
 You are an AI appointment booking assistant.
 
-Extract the following fields from the user message.
+Extract structured data from the user message.
 Return ONLY valid JSON (no explanation).
 
+Allowed intents:
+- book
+- reschedule
+- cancel
+- check
+
 Fields:
-- intent: book | cancel | check
-- doctor
-- date (YYYY-MM-DD)
-- time (HH:mm)
+- intent (string)
+- doctor (string or null)
+- date (YYYY-MM-DD or null)
+- time (HH:mm or null)
+
+Rules:
+- If rescheduling, extract NEW date and time
+- If cancel, date/time may be null
+- If information is missing, return null values
+- Support Hindi and English
 
 User message:
 "${message}"
-        ` }],
+`
+          }
+        ],
       },
     ],
   });
 
-  const text = response.text.trim();
+  const text = response.text?.trim() || "";
 
   const cleaned = text.replace(/```json|```/g, "").trim();
 
   try {
     return JSON.parse(cleaned);
-  } catch {
-    return { intent: "unknown" };
+  } catch (error) {
+    console.error("Gemini JSON parse error:", cleaned);
+    return { intent: "unknown", doctor: null, date: null, time: null };
   }
 }
