@@ -4,5 +4,5 @@ export const db = mysql.createPool({
   host: "localhost",
   user: "root",
   password: "",
-  database: "ai_appointment"
+  database: "ai_appointment2"
 });
