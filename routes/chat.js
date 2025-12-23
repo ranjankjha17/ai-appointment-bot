@@ -19,7 +19,6 @@ import { jwtAuth } from "../middleware/jwtAuth.js";
 
 const router = express.Router();
 
-/* ================= CONFIRM / DENY ================= */
 const getConfirmationIntent = (message) => {
   const msg = message.toLowerCase().trim();
   const confirmWords = ["yes", "haan", "ok", "confirm", "done", "✓", "✅", "y"];
@@ -30,12 +29,10 @@ const getConfirmationIntent = (message) => {
   return null;
 };
 
-/* ================= CHAT ROUTE ================= */
 router.post("/", jwtAuth, async (req, res) => {
   const { message } = req.body;
   const userId = req.user.id;
 
-  // Input validation
   if (!message || typeof message !== 'string' || message.trim().length === 0) {
     return res.status(400).json({ error: "Invalid message" });
   }
@@ -54,13 +51,11 @@ router.post("/", jwtAuth, async (req, res) => {
     console.log("Current context:", ctx);
     console.log("Confirmation intent:", confirmationIntent);
 
-    // Handle confirmation first if we're awaiting it
     if (ctx?.awaiting_confirmation && confirmationIntent) {
       intent = confirmationIntent;
       console.log("Setting intent to confirmation:", intent);
     }
 
-    // Build context with proper null/undefined handling
     const context = {
       doctor: doctor ?? ctx?.doctor ?? null,
       date: date ?? ctx?.date ?? null,
@@ -78,7 +73,6 @@ router.post("/", jwtAuth, async (req, res) => {
     console.log("Intent type:", context.intent_type);
     console.log("Awaiting confirmation:", context.awaiting_confirmation);
 
-    /* ================= CONFIRMATION HANDLING (FIRST) ================= */
     if (context.awaiting_confirmation && confirmationIntent) {
       console.log("Processing confirmation for intent_type:", context.intent_type);
       
